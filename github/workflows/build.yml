@@ -1,0 +1,19 @@
+name: Build libesp
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: NDK
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r26b-linux.zip
+          unzip -q android-ndk-r26b-linux.zip
+      - name: Compile
+        run: |
+          ./android-ndk-r26b/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang++ \
+            -shared -fPIC -O2 esp.cpp -llog -lEGL -lGLESv2 -ldl -o libesp.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libesp
+          path: libesp.so
