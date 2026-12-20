@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Casino VIP — тест</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0b0b12; color: #ddd; font: 14px system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #151522; }
+  header b { margin-right: 8px; }
+  button { background: #2a2a40; color: #fff; border: 1px solid #44445f; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  button.on { background: #6b4bd8; border-color: #9a82ff; }
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 12px; min-height: 0; }
+  .frame { background: #000; border: 2px solid #333; box-shadow: 0 0 40px #0008; overflow: hidden; max-width: 100%; max-height: 100%; }
+  .frame.round { border-radius: 50%; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  .note { font-size: 12px; opacity: .7; margin-left: auto; }
+</style>
+</head>
+<body>
+<header>
+  <b>Pocket Casino VIP · тест (всё открыто)</b>
+  <button data-w="400" data-h="400" data-r="1">Часы круг 400×400</button>
+  <button data-w="400" data-h="400">Квадрат 400×400</button>
+  <button data-w="390" data-h="844">Телефон 390×844</button>
+  <button data-w="800" data-h="1280">Планшет 800×1280</button>
+  <button data-w="0" data-h="0">На весь экран</button>
+  <span class="note">Первая загрузка ~10–30 с</span>
+</header>
+<main><div class="frame" id="frame"><iframe id="game" src="game.html" allow="autoplay; fullscreen"></iframe></div></main>
+<script>
+const frame = document.getElementById('frame');
+const btns = [...document.querySelectorAll('button')];
+function pick(b) {
+  btns.forEach(x => x.classList.toggle('on', x === b));
+  const w = +b.dataset.w, h = +b.dataset.h;
+  frame.classList.toggle('round', !!b.dataset.r);
+  if (!w) { frame.style.width = '100%'; frame.style.height = '100%'; }
+  else { frame.style.width = w + 'px'; frame.style.height = h + 'px'; }
+  try { localStorage.setItem('pcv_size', btns.indexOf(b)); } catch (e) {}
+}
+btns.forEach(b => b.addEventListener('click', () => pick(b)));
+let i = 2; try { i = +(localStorage.getItem('pcv_size') ?? 2); } catch (e) {}
+pick(btns[i] || btns[2]);
+</script>
+</body>
+</html>
