@@ -3,12 +3,16 @@
 #include <EGL/egl.h>
 #include <GLES2/gl2.h>
 #include <dlfcn.h>
+#include <link.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <cmath>
 #include <vector>
 #include <mutex>
 #include <string>
+#include <cstring>
+#include <cstdint>
+#include <utility>
 
 #define LOG_TAG "ESP"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
@@ -135,9 +139,36 @@ extern "C" EGLBoolean eglSwapBuffers(EGLDisplay dpy, EGLSurface surface) {
 
 static std::string cstr(const char* p) { return p ? std::string(p) : ""; }
 
+struct LibFindCtx {
+    const char* needle;
+    void* handle;
+};
+
+static int libFindCallback(struct dl_phdr_info* info, size_t, void* data) {
+    auto* c = (LibFindCtx*)data;
+    if (info->dlpi_name && strstr(info->dlpi_name, c->needle)) {
+        void* h = dlopen(info->dlpi_name, RTLD_NOW | RTLD_NOLOAD);
+        if (!h) h = dlopen(info->dlpi_name, RTLD_NOW);
+        if (h) {
+            c->handle = h;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void* findLoadedLib(const char* needle) {
+    LibFindCtx ctx{needle, nullptr};
+    dl_iterate_phdr(libFindCallback, &ctx);
+    return ctx.handle;
+}
+
 static void loadIl2cpp() {
     void* h = dlopen("libil2cpp.so", RTLD_NOW);
+    if (!h) h = findLoadedLib("libil2cpp.so");
+    if (!h) h = findLoadedLib("il2cpp");
     if (!h) return;
+
     f_domain_get = (il2cpp_domain_get_t)dlsym(h, "il2cpp_domain_get");
     f_domain_asms = (il2cpp_domain_get_assemblies_t)dlsym(h, "il2cpp_domain_get_assemblies");
     f_asm_img = (il2cpp_assembly_get_image_t)dlsym(h, "il2cpp_assembly_get_image");
